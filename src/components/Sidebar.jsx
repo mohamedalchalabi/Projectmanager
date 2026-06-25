@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, CheckSquare, Calendar, DollarSign, Plus, ChevronDown, ChevronRight, MoreHorizontal, Pencil, Trash2, Archive } from 'lucide-react';
+import { LayoutDashboard, CheckSquare, Calendar, DollarSign, Users, Plus, ChevronDown, ChevronRight, MoreHorizontal, Pencil, Trash2, Archive } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import Modal from './ui/Modal';
 
@@ -9,6 +9,7 @@ const navItems = [
   { to: '/aufgaben', icon: CheckSquare, label: 'Alle Aufgaben' },
   { to: '/kalender', icon: Calendar, label: 'Kalender' },
   { to: '/kosten', icon: DollarSign, label: 'Gesamtkosten' },
+  { to: '/personen', icon: Users, label: 'Personen' },
 ];
 
 const defaultColors = ['#378ADD', '#639922', '#BA7517', '#9333ea', '#e11d48', '#0d9488', '#6366f1', '#ea580c'];

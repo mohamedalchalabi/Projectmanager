@@ -1,9 +1,38 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useCallback } from 'react';
 import { Plus, Trash2, Search, X, Archive, RotateCcw } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { StatusBadge, PriorityBadge } from '../components/ui/Badge';
 import Avatar from '../components/ui/Avatar';
 import TaskModal from '../components/TaskModal';
+
+function useResizableColumns(initial) {
+  const [widths, setWidths] = useState(initial);
+  const resizing = useRef(null);
+
+  const onMouseDown = useCallback((idx, e) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = widths[idx];
+    const onMove = (ev) => {
+      const diff = ev.clientX - startX;
+      setWidths(w => {
+        const next = [...w];
+        next[idx] = Math.max(40, startW + diff);
+        return next;
+      });
+    };
+    const onUp = () => {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      resizing.current = null;
+    };
+    resizing.current = idx;
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  }, [widths]);
+
+  return { widths, onMouseDown };
+}
 
 export default function AllTasks() {
   const { projects, tasks, updateTask, deleteTask } = useApp();
@@ -69,6 +98,9 @@ export default function AllTasks() {
     { label: 'Überfällig', value: counts.Überfällig, filter: 'Überfällig' },
     { label: 'Fertig', value: counts.Fertig, filter: 'Fertig' },
   ];
+
+  const { widths, onMouseDown } = useResizableColumns([32, 280, 160, 80, 80, 80, 80, 80, 56]);
+  const colHeaders = ['', 'Aufgabe', 'Zuständig', 'Eingetragen', 'Fällig', 'Erledigt', 'Status', 'Priorität', ''];
 
   const selectClass = "border rounded px-2 py-1 text-[11px] bg-white focus:outline-none focus:ring-1 focus:ring-blue-400";
   const fmtDate = (d) => d ? new Date(d).toLocaleDateString('de-DE') : '—';
@@ -159,33 +191,39 @@ export default function AllTasks() {
         ))}
       </div>
 
-      <div className="bg-white rounded-lg border overflow-hidden">
-        <table className="w-full text-[12px]">
+      <div className="bg-white rounded-lg border overflow-hidden overflow-x-auto">
+        <table className="text-[12px]" style={{ tableLayout: 'fixed', width: widths.reduce((a, b) => a + b, 0) }}>
+          <colgroup>
+            {widths.map((w, i) => <col key={i} style={{ width: w }} />)}
+          </colgroup>
           <thead>
             <tr className="bg-gray-50 text-left text-[11px] text-gray-500">
-              <th className="w-8 px-2 py-1.5"></th>
-              <th className="px-2 py-1.5">Aufgabe</th>
-              <th className="px-2 py-1.5 w-40">Zuständig</th>
-              <th className="px-2 py-1.5 w-20">Eingetragen</th>
-              <th className="px-2 py-1.5 w-20">Fällig</th>
-              <th className="px-2 py-1.5 w-20">Erledigt</th>
-              <th className="px-2 py-1.5 w-20">Status</th>
-              <th className="px-2 py-1.5 w-20">Priorität</th>
-              <th className="w-16"></th>
+              {colHeaders.map((h, i) => (
+                <th key={i} className="px-2 py-1.5 relative select-none">
+                  {h}
+                  {i > 0 && i < colHeaders.length - 1 && (
+                    <div className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-300/40"
+                      onMouseDown={(e) => onMouseDown(i, e)} />
+                  )}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
             {filtered.map(t => {
               const p = projectMap[t.projectId];
+              const isDone = t.status === 'Fertig';
+              const rowBg = isDone ? '#f3f4f6' : (p?.color || '#999') + '12';
+              const textClass = isDone ? 'line-through text-gray-400' : '';
               return (
                 <tr key={t.id} className={`border-t hover:brightness-95 cursor-pointer group ${showArchived ? 'opacity-60' : ''}`}
-                  style={{ backgroundColor: (p?.color || '#999') + '12', borderLeft: `4px solid ${p?.color || '#999'}` }}
+                  style={{ backgroundColor: rowBg, borderLeft: `4px solid ${p?.color || '#999'}` }}
                   onClick={() => setModal(t)}>
                   <td className="px-2 py-1.5" onClick={e => e.stopPropagation()}>
-                    <input type="checkbox" checked={t.status === 'Fertig'}
+                    <input type="checkbox" checked={isDone}
                       onChange={() => {
                         const today = new Date().toISOString().split('T')[0];
-                        if (t.status === 'Fertig') {
+                        if (isDone) {
                           updateTask(t.id, { status: 'Offen', completedDate: '' });
                         } else {
                           updateTask(t.id, { status: 'Fertig', completedDate: today });
@@ -193,21 +231,21 @@ export default function AllTasks() {
                       }}
                       className="rounded" />
                   </td>
-                  <td className="px-2 py-1.5">
-                    <div className="truncate font-medium max-w-md">{t.name}</div>
-                    <div className="truncate text-[11px] text-gray-500 max-w-md">{t.description}</div>
+                  <td className="px-2 py-1.5 overflow-hidden">
+                    <div className={`truncate font-medium ${textClass}`}>{t.name}</div>
+                    <div className={`truncate text-[11px] ${isDone ? 'text-gray-300 line-through' : 'text-gray-500'}`}>{t.description}</div>
                   </td>
-                  <td className="px-2 py-1.5">
-                    <div className="flex items-center gap-1.5">
+                  <td className="px-2 py-1.5 overflow-hidden">
+                    <div className={`flex items-center gap-1.5 ${textClass}`}>
                       <Avatar name={t.assignee || '?'} />
                       <span className="truncate">{t.assignee}</span>
-                      {t.assigneeType === 'Extern' && <span className="bg-orange-100 text-orange-600 text-[9px] px-1 rounded">Ext.</span>}
-                      {t.assigneeType === 'Ich' && <span className="bg-blue-100 text-blue-600 text-[9px] px-1 rounded">Ich</span>}
+                      {t.assigneeType === 'Extern' && <span className="bg-orange-100 text-orange-600 text-[9px] px-1 rounded shrink-0">Ext.</span>}
+                      {t.assigneeType === 'Ich' && <span className="bg-blue-100 text-blue-600 text-[9px] px-1 rounded shrink-0">Ich</span>}
                     </div>
                   </td>
-                  <td className="px-2 py-1.5 text-[11px] text-gray-500">{fmtDate(t.createdDate)}</td>
-                  <td className="px-2 py-1.5 text-[11px]">{fmtDate(t.dueDate)}</td>
-                  <td className="px-2 py-1.5 text-[11px] text-gray-500">{fmtDate(t.completedDate)}</td>
+                  <td className={`px-2 py-1.5 text-[11px] ${isDone ? 'text-gray-300' : 'text-gray-500'}`}>{fmtDate(t.createdDate)}</td>
+                  <td className={`px-2 py-1.5 text-[11px] ${textClass}`}>{fmtDate(t.dueDate)}</td>
+                  <td className={`px-2 py-1.5 text-[11px] ${isDone ? 'text-gray-400' : 'text-gray-500'}`}>{fmtDate(t.completedDate)}</td>
                   <td className="px-2 py-1.5"><StatusBadge status={t.status} /></td>
                   <td className="px-2 py-1.5"><PriorityBadge priority={t.priority} /></td>
                   <td className="px-2 py-1.5" onClick={e => e.stopPropagation()}>
