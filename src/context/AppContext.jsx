@@ -9,7 +9,7 @@ export function AppProvider({ children }) {
 
   const addTask = (task) => {
     const today = new Date().toISOString().split('T')[0];
-    setTasks(prev => [...prev, { ...task, id: 't' + Date.now(), createdDate: today, completedDate: '', archived: false }]);
+    setTasks(prev => [...prev, { ...task, id: 't' + Date.now(), createdDate: today, completedDate: '', archived: false, deleted: false }]);
   };
 
   const updateTask = (id, updates) => {
@@ -23,6 +23,18 @@ export function AppProvider({ children }) {
   };
 
   const deleteTask = (id) => {
+    setTasks(prev => prev.filter(t => t.id !== id));
+  };
+
+  const softDeleteTask = (id) => {
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, deleted: true } : t));
+  };
+
+  const restoreTask = (id) => {
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, deleted: false, archived: false } : t));
+  };
+
+  const permanentDeleteTask = (id) => {
     setTasks(prev => prev.filter(t => t.id !== id));
   };
 
@@ -63,7 +75,7 @@ export function AppProvider({ children }) {
   return (
     <AppContext.Provider value={{
       projects, tasks,
-      addTask, updateTask, deleteTask,
+      addTask, updateTask, deleteTask, softDeleteTask, restoreTask, permanentDeleteTask,
       addProject, updateProject, deleteProject,
       addContact, updateMessage, addMessage,
     }}>
