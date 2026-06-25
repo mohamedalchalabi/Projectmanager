@@ -1,56 +1,13 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="de">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Meine erste Webseite</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-
-  <header>
-    <nav>
-      <div class="logo">MeineSeite</div>
-      <ul class="nav-links">
-        <li><a href="#home">Home</a></li>
-        <li><a href="#ueber">Über mich</a></li>
-        <li><a href="#kontakt">Kontakt</a></li>
-      </ul>
-    </nav>
-  </header>
-
-  <section id="home" class="hero">
-    <h1>Willkommen auf meiner Webseite</h1>
-    <p>Das ist mein erstes eigenes Projekt mit HTML, CSS und JavaScript.</p>
-    <button id="hero-btn">Klick mich</button>
-  </section>
-
-  <section id="ueber" class="content">
-    <h2>Über mich</h2>
-    <p>Hier kannst du etwas über dich schreiben – zum Beispiel wer du bist, was du machst oder was diese Seite zeigen soll.</p>
-  </section>
-
-  <section id="kontakt" class="content">
-    <h2>Kontakt</h2>
-    <form id="contact-form">
-      <label for="name">Name</label>
-      <input type="text" id="name" name="name" required>
-
-      <label for="email">E-Mail</label>
-      <input type="email" id="email" name="email" required>
-
-      <label for="message">Nachricht</label>
-      <textarea id="message" name="message" rows="4" required></textarea>
-
-      <button type="submit">Senden</button>
-    </form>
-    <p id="form-status"></p>
-  </section>
-
-  <footer>
-    <p>&copy; 2026 Meine Webseite. Alle Rechte vorbehalten.</p>
-  </footer>
-
-  <script src="script.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ProjBoard</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>

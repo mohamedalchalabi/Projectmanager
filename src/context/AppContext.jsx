@@ -1,0 +1,54 @@
+import { createContext, useContext, useState } from 'react';
+import { initialProjects, initialTasks } from '../data';
+
+const AppContext = createContext();
+
+export function AppProvider({ children }) {
+  const [projects, setProjects] = useState(initialProjects);
+  const [tasks, setTasks] = useState(initialTasks);
+
+  const addTask = (task) => {
+    setTasks(prev => [...prev, { ...task, id: 't' + Date.now() }]);
+  };
+
+  const updateTask = (id, updates) => {
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, ...updates } : t));
+  };
+
+  const deleteTask = (id) => {
+    setTasks(prev => prev.filter(t => t.id !== id));
+  };
+
+  const addContact = (projectId, contact) => {
+    setProjects(prev => prev.map(p =>
+      p.id === projectId ? { ...p, contacts: [...p.contacts, { ...contact, id: 'c' + Date.now() }] } : p
+    ));
+  };
+
+  const updateMessage = (projectId, messageId, updates) => {
+    setProjects(prev => prev.map(p =>
+      p.id === projectId ? {
+        ...p,
+        messages: p.messages.map(m => m.id === messageId ? { ...m, ...updates } : m)
+      } : p
+    ));
+  };
+
+  const addMessage = (projectId, message) => {
+    setProjects(prev => prev.map(p =>
+      p.id === projectId ? { ...p, messages: [...p.messages, { ...message, id: 'm' + Date.now() }] } : p
+    ));
+  };
+
+  return (
+    <AppContext.Provider value={{
+      projects, tasks,
+      addTask, updateTask, deleteTask,
+      addContact, updateMessage, addMessage,
+    }}>
+      {children}
+    </AppContext.Provider>
+  );
+}
+
+export const useApp = () => useContext(AppContext);
