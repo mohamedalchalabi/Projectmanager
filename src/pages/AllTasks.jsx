@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Plus, Trash2, Search, X } from 'lucide-react';
+import { Plus, Trash2, Search, X, Archive, RotateCcw } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { StatusBadge, PriorityBadge } from '../components/ui/Badge';
 import Avatar from '../components/ui/Avatar';
@@ -12,6 +12,7 @@ export default function AllTasks() {
   const [filters, setFilters] = useState({ project: '', assignee: '', status: '', priority: '' });
   const [sort, setSort] = useState('dueDate');
   const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [showArchived, setShowArchived] = useState(false);
 
   const projectMap = Object.fromEntries(projects.map(p => [p.id, p]));
   const allAssignees = [...new Set(tasks.map(t => t.assignee).filter(Boolean))];
@@ -20,8 +21,12 @@ export default function AllTasks() {
 
   const activeFilters = Object.entries(filters).filter(([, v]) => v);
 
+  const activeTasks = tasks.filter(t => !t.archived);
+  const archivedTasks = tasks.filter(t => t.archived);
+  const baseTasks = showArchived ? archivedTasks : activeTasks;
+
   const filtered = useMemo(() => {
-    let list = [...tasks];
+    let list = [...baseTasks];
     if (search) {
       const s = search.toLowerCase();
       list = list.filter(t => t.name.toLowerCase().includes(s) || t.description.toLowerCase().includes(s) || t.assignee.toLowerCase().includes(s));
@@ -42,17 +47,19 @@ export default function AllTasks() {
       project: (a, b) => (projectMap[a.projectId]?.name || '').localeCompare(projectMap[b.projectId]?.name || ''),
       status: (a, b) => a.status.localeCompare(b.status),
       name: (a, b) => a.name.localeCompare(b.name),
+      createdDate: (a, b) => (a.createdDate || '').localeCompare(b.createdDate || ''),
+      completedDate: (a, b) => (a.completedDate || '').localeCompare(b.completedDate || ''),
     };
     list.sort(sortFns[sort] || sortFns.dueDate);
     return list;
-  }, [tasks, search, filters, sort, projectMap]);
+  }, [baseTasks, search, filters, sort, projectMap]);
 
   const counts = {
-    total: tasks.length,
-    Offen: tasks.filter(t => t.status === 'Offen').length,
-    'In Arbeit': tasks.filter(t => t.status === 'In Arbeit').length,
-    Überfällig: tasks.filter(t => t.status === 'Überfällig').length,
-    Fertig: tasks.filter(t => t.status === 'Fertig').length,
+    total: activeTasks.length,
+    Offen: activeTasks.filter(t => t.status === 'Offen').length,
+    'In Arbeit': activeTasks.filter(t => t.status === 'In Arbeit').length,
+    Überfällig: activeTasks.filter(t => t.status === 'Überfällig').length,
+    Fertig: activeTasks.filter(t => t.status === 'Fertig').length,
   };
 
   const kpis = [
@@ -64,25 +71,34 @@ export default function AllTasks() {
   ];
 
   const selectClass = "border rounded px-2 py-1 text-[11px] bg-white focus:outline-none focus:ring-1 focus:ring-blue-400";
+  const fmtDate = (d) => d ? new Date(d).toLocaleDateString('de-DE') : '—';
 
   return (
     <div className="p-4 space-y-3">
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-bold">Alle Aufgaben</h1>
-        <button onClick={() => setModal('new')} className="flex items-center gap-1 px-3 py-1.5 bg-[#378ADD] text-white rounded text-[12px] hover:bg-blue-600">
-          <Plus size={14} /> Neue Aufgabe
-        </button>
+        <div className="flex items-center gap-2">
+          <button onClick={() => setShowArchived(!showArchived)}
+            className={`flex items-center gap-1 px-3 py-1.5 rounded text-[12px] border ${showArchived ? 'bg-amber-50 border-amber-300 text-amber-700' : 'hover:bg-gray-50'}`}>
+            <Archive size={14} /> {showArchived ? `Archiv (${archivedTasks.length})` : 'Archiv anzeigen'}
+          </button>
+          <button onClick={() => setModal('new')} className="flex items-center gap-1 px-3 py-1.5 bg-[#378ADD] text-white rounded text-[12px] hover:bg-blue-600">
+            <Plus size={14} /> Neue Aufgabe
+          </button>
+        </div>
       </div>
 
-      <div className="flex gap-2">
-        {kpis.map(k => (
-          <button key={k.label} onClick={() => setFilter('status', k.filter)}
-            className={`bg-white border rounded-lg px-3 py-2 text-center flex-1 hover:border-blue-300 ${filters.status === k.filter ? 'border-blue-400 ring-1 ring-blue-200' : ''}`}>
-            <div className="text-lg font-bold">{k.value}</div>
-            <div className="text-[10px] text-gray-500">{k.label}</div>
-          </button>
-        ))}
-      </div>
+      {!showArchived && (
+        <div className="flex gap-2">
+          {kpis.map(k => (
+            <button key={k.label} onClick={() => setFilter('status', k.filter)}
+              className={`bg-white border rounded-lg px-3 py-2 text-center flex-1 hover:border-blue-300 ${filters.status === k.filter ? 'border-blue-400 ring-1 ring-blue-200' : ''}`}>
+              <div className="text-lg font-bold">{k.value}</div>
+              <div className="text-[10px] text-gray-500">{k.label}</div>
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="flex items-center gap-2 flex-wrap">
         <div className="relative">
@@ -116,6 +132,8 @@ export default function AllTasks() {
           <option value="project">Sort: Projekt</option>
           <option value="status">Sort: Status</option>
           <option value="name">Sort: Name</option>
+          <option value="createdDate">Sort: Eintragsdatum</option>
+          <option value="completedDate">Sort: Erledigt am</option>
         </select>
       </div>
 
@@ -147,23 +165,32 @@ export default function AllTasks() {
             <tr className="bg-gray-50 text-left text-[11px] text-gray-500">
               <th className="w-8 px-2 py-1.5"></th>
               <th className="px-2 py-1.5">Aufgabe</th>
-              <th className="px-2 py-1.5 w-44">Zuständig</th>
-              <th className="px-2 py-1.5 w-24">Fällig</th>
+              <th className="px-2 py-1.5 w-40">Zuständig</th>
+              <th className="px-2 py-1.5 w-20">Eingetragen</th>
+              <th className="px-2 py-1.5 w-20">Fällig</th>
+              <th className="px-2 py-1.5 w-20">Erledigt</th>
               <th className="px-2 py-1.5 w-20">Status</th>
               <th className="px-2 py-1.5 w-20">Priorität</th>
-              <th className="w-8"></th>
+              <th className="w-16"></th>
             </tr>
           </thead>
           <tbody>
             {filtered.map(t => {
               const p = projectMap[t.projectId];
               return (
-                <tr key={t.id} className="border-t hover:brightness-95 cursor-pointer group"
+                <tr key={t.id} className={`border-t hover:brightness-95 cursor-pointer group ${showArchived ? 'opacity-60' : ''}`}
                   style={{ backgroundColor: (p?.color || '#999') + '12', borderLeft: `4px solid ${p?.color || '#999'}` }}
                   onClick={() => setModal(t)}>
                   <td className="px-2 py-1.5" onClick={e => e.stopPropagation()}>
                     <input type="checkbox" checked={t.status === 'Fertig'}
-                      onChange={() => updateTask(t.id, { status: t.status === 'Fertig' ? 'Offen' : 'Fertig' })}
+                      onChange={() => {
+                        const today = new Date().toISOString().split('T')[0];
+                        if (t.status === 'Fertig') {
+                          updateTask(t.id, { status: 'Offen', completedDate: '' });
+                        } else {
+                          updateTask(t.id, { status: 'Fertig', completedDate: today });
+                        }
+                      }}
                       className="rounded" />
                   </td>
                   <td className="px-2 py-1.5">
@@ -178,20 +205,28 @@ export default function AllTasks() {
                       {t.assigneeType === 'Ich' && <span className="bg-blue-100 text-blue-600 text-[9px] px-1 rounded">Ich</span>}
                     </div>
                   </td>
-                  <td className="px-2 py-1.5 text-[11px]">{new Date(t.dueDate).toLocaleDateString('de-DE')}</td>
+                  <td className="px-2 py-1.5 text-[11px] text-gray-500">{fmtDate(t.createdDate)}</td>
+                  <td className="px-2 py-1.5 text-[11px]">{fmtDate(t.dueDate)}</td>
+                  <td className="px-2 py-1.5 text-[11px] text-gray-500">{fmtDate(t.completedDate)}</td>
                   <td className="px-2 py-1.5"><StatusBadge status={t.status} /></td>
                   <td className="px-2 py-1.5"><PriorityBadge priority={t.priority} /></td>
                   <td className="px-2 py-1.5" onClick={e => e.stopPropagation()}>
-                    <button onClick={() => setDeleteConfirm(t.id)} className="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100">
-                      <Trash2 size={14} />
-                    </button>
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
+                      <button onClick={() => updateTask(t.id, { archived: !t.archived })}
+                        className="text-gray-300 hover:text-amber-500" title={t.archived ? 'Wiederherstellen' : 'Archivieren'}>
+                        {t.archived ? <RotateCcw size={14} /> : <Archive size={14} />}
+                      </button>
+                      <button onClick={() => setDeleteConfirm(t.id)} className="text-gray-300 hover:text-red-500" title="Löschen">
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
-        {filtered.length === 0 && <div className="text-center text-gray-400 text-sm py-8">Keine Aufgaben gefunden</div>}
+        {filtered.length === 0 && <div className="text-center text-gray-400 text-sm py-8">{showArchived ? 'Keine archivierten Aufgaben' : 'Keine Aufgaben gefunden'}</div>}
       </div>
 
       {modal === 'new' && <TaskModal onClose={() => setModal(null)} />}

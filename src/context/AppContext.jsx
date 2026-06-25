@@ -8,11 +8,18 @@ export function AppProvider({ children }) {
   const [tasks, setTasks] = useState(initialTasks);
 
   const addTask = (task) => {
-    setTasks(prev => [...prev, { ...task, id: 't' + Date.now() }]);
+    const today = new Date().toISOString().split('T')[0];
+    setTasks(prev => [...prev, { ...task, id: 't' + Date.now(), createdDate: today, completedDate: '', archived: false }]);
   };
 
   const updateTask = (id, updates) => {
-    setTasks(prev => prev.map(t => t.id === id ? { ...t, ...updates } : t));
+    setTasks(prev => prev.map(t => {
+      if (t.id !== id) return t;
+      const merged = { ...t, ...updates };
+      if (merged.completedDate && merged.status !== 'Fertig') merged.status = 'Fertig';
+      if (!merged.completedDate && t.completedDate && merged.status === 'Fertig') merged.status = 'Offen';
+      return merged;
+    }));
   };
 
   const deleteTask = (id) => {

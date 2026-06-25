@@ -11,6 +11,7 @@ export default function TaskModal({ task, onClose, defaultProjectId }) {
     assignee: '', assigneeType: 'Intern',
     startDate: new Date().toISOString().split('T')[0],
     dueDate: '', status: 'Offen', priority: 'Mittel',
+    completedDate: '', archived: false,
   });
 
   useEffect(() => {
@@ -23,6 +24,14 @@ export default function TaskModal({ task, onClose, defaultProjectId }) {
   const handleAssigneeChange = (name) => {
     const contact = contacts.find(c => c.name === name);
     setForm(f => ({ ...f, assignee: name, assigneeType: contact?.type || f.assigneeType }));
+  };
+
+  const handleCompletedDateChange = (val) => {
+    setForm(f => ({
+      ...f,
+      completedDate: val,
+      status: val ? 'Fertig' : (f.status === 'Fertig' ? 'Offen' : f.status),
+    }));
   };
 
   const handleSubmit = (e) => {
@@ -83,6 +92,16 @@ export default function TaskModal({ task, onClose, defaultProjectId }) {
           <div>
             <label className="text-[11px] text-gray-500 block mb-0.5">Fälligkeitsdatum *</label>
             <input type="date" className={inputClass} value={form.dueDate} onChange={e => setForm(f => ({ ...f, dueDate: e.target.value }))} required />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="text-[11px] text-gray-500 block mb-0.5">Eintragsdatum</label>
+            <input type="date" className={`${inputClass} bg-gray-50`} value={form.createdDate || ''} disabled />
+          </div>
+          <div>
+            <label className="text-[11px] text-gray-500 block mb-0.5">Erledigt am</label>
+            <input type="date" className={inputClass} value={form.completedDate || ''} onChange={e => handleCompletedDateChange(e.target.value)} />
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3">
