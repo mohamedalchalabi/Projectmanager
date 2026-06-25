@@ -19,6 +19,19 @@ export function AppProvider({ children }) {
     setTasks(prev => prev.filter(t => t.id !== id));
   };
 
+  const addProject = (project) => {
+    setProjects(prev => [...prev, { ...project, id: 'p' + Date.now(), contacts: [], costs: [], documents: [], messages: [] }]);
+  };
+
+  const updateProject = (id, updates) => {
+    setProjects(prev => prev.map(p => p.id === id ? { ...p, ...updates } : p));
+  };
+
+  const deleteProject = (id) => {
+    setProjects(prev => prev.filter(p => p.id !== id));
+    setTasks(prev => prev.filter(t => t.projectId !== id));
+  };
+
   const addContact = (projectId, contact) => {
     setProjects(prev => prev.map(p =>
       p.id === projectId ? { ...p, contacts: [...p.contacts, { ...contact, id: 'c' + Date.now() }] } : p
@@ -44,6 +57,7 @@ export function AppProvider({ children }) {
     <AppContext.Provider value={{
       projects, tasks,
       addTask, updateTask, deleteTask,
+      addProject, updateProject, deleteProject,
       addContact, updateMessage, addMessage,
     }}>
       {children}
